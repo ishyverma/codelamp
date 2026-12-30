@@ -392,9 +392,12 @@ source = { editable = "." }
 dependencies = [
     { name = "mcp" },
     { name = "platformdirs" },
+    { name = "pygments" },
     { name = "rich" },
     { name = "semble" },
+    { name = "starlette" },
     { name = "typer" },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
@@ -417,10 +420,13 @@ requires-dist = [
     { name = "mcp", specifier = ">=2,<3" },
     { name = "platformdirs", specifier = ">=4" },
     { name = "pyarrow", marker = "extra == 'bench'", specifier = ">=20" },
+    { name = "pygments", specifier = ">=2.19" },
     { name = "rich", specifier = ">=13" },
     { name = "semble", specifier = ">=0.9.2,<0.10" },
+    { name = "starlette", specifier = ">=1,<2" },
     { name = "tiktoken", marker = "extra == 'bench'", specifier = ">=0.12" },
     { name = "typer", specifier = ">=0.20" },
+    { name = "uvicorn", specifier = ">=0.40" },
 ]
 provides-extras = ["bench"]
 

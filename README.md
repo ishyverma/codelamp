@@ -4,7 +4,7 @@ Finds the code that matters for a task and returns it within a strict token limi
 
 Indexing and ranking come from [semble](https://github.com/MinishLab/semble). finder adds the token limit, a reason for every result, and a benchmark on real issues.
 
-Status: milestone 2 of the [PRD](https://claude.ai/artifact/Rdhn5NwamZEBGDiZDf3gwu). There is a command line, a Python library and an MCP server. The web page comes later.
+Status: see the [PRD](https://claude.ai/artifact/Rdhn5NwamZEBGDiZDf3gwu). There is a command line, a web page, a Python library and an MCP server. In [the test with Claude Code](#with-claude-code), finder saved tokens and steps but did not beat semble on finding the right files.
 
 ## Use it
 
@@ -12,6 +12,12 @@ Status: milestone 2 of the [PRD](https://claude.ai/artifact/Rdhn5NwamZEBGDiZDf3g
     uv run finder search "login fails after the token expires" ~/code/my-project --max-tokens 2000
 
 The first search downloads an 18 MB model and builds an index. Later searches re-read only the files that changed. Add `--json` for scripts.
+
+See why code was picked, and what grep finds with the same limit:
+
+    uv run finder ui ~/code/my-project
+
+This opens a page that only your computer can reach. It shows the answer Claude would get, how the limit was spent, and what was left out.
 
 From Python:
 
@@ -38,14 +44,14 @@ Claude's tokenizer is not public, so finder counts one token for every 1.8 bytes
 
 This takes about a minute after a 580 MB download, and uses no AI model. It needs [ripgrep](https://github.com/BurntSushi/ripgrep). The 92 issues come from 20 projects in [ContextBench](https://github.com/EuniAI/ContextBench), where people marked the code each fix needs.
 
-Results at 4,000 tokens, 30 December 2026:
+Results at 4,000 tokens, 31 December 2026:
 
 | Method | Right files named | Right files shown with code | Marked lines shown |
 | --- | --- | --- | --- |
 | Grep, whole files | 10.3% | 10.3% | 3.8% |
 | Grep, nearby lines | 23.4% | 23.4% | 6.9% |
 | Semble | 40.7% | 40.3% | 6.4% |
-| finder | 57.3% | 33.2% | 7.8% |
+| finder | 57.0% | 33.2% | 7.8% |
 | File paths only | 74.3% | 0.0% | 0.0% |
 
 finder names more of the right files than semble but shows code from fewer of them.
@@ -75,7 +81,7 @@ The targets were set before the runs. finder met one of four:
 | Files found no less often than with no tool | 0.8 points lower | No |
 | Better than semble on one of these, worse on none | Better on tokens and calls, worse on files found | No |
 
-The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. Each run is saved in [results](results/gate-2026-12-25.jsonl).
+The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. The runs used commit `fc5fd34`. Each one is saved in [results](results/gate-2026-12-25.jsonl).
 
 ## Develop
 

@@ -91,3 +91,8 @@ def test_rejects_bad_input(project: Path) -> None:
         Finder(project).find(TASK, max_tokens=10)
     with pytest.raises(FinderError, match="empty"):
         Finder(project).find("  \n ")
+
+
+def test_a_rank_is_not_called_a_match(project: Path) -> None:
+    for item in Finder(project).rank("zzqqx"):
+        assert all(reason.startswith("ranked ") for reason in item.reasons)

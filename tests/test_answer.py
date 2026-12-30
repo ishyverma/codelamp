@@ -44,7 +44,7 @@ def test_never_exceeds_the_budget(
         for path, lines in files.items():
             (root / path).write_text("\n".join(lines), encoding="utf-8", newline="")
         ranked = [
-            Candidate(f"src/module_{n}.py", start, start + length, ("close in meaning",))
+            Candidate(f"src/module_{n}.py", start, start + length, ("ranked high by meaning",))
             for n, start, length in spans
         ]
         picks, others = pack(root, ranked, budget, count)

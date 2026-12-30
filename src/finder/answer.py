@@ -11,7 +11,7 @@ from finder.tokens import Counter, count_tokens
 
 MIN_BUDGET = 200
 DEFAULT_CODE_SHARE = 0.8  # the rest is kept for listing other likely files
-_PIECES_PER_FILE = 2
+PIECES_PER_FILE = 2
 _MIN_LINES = 3  # a shorter cut-off piece is not worth its heading
 _MAX_SIGNATURES = 2
 _MAX_SIGNATURE_CHARS = 90
@@ -122,7 +122,7 @@ def pack(
     room = int(max_tokens * code_share)
 
     for item in candidates:
-        if per_file[item.path] >= _PIECES_PER_FILE:
+        if per_file[item.path] >= PIECES_PER_FILE:
             continue
         lines = files.setdefault(item.path, read_lines(root, item.path))
         span = _unseen(item, len(lines), shown.setdefault(item.path, set()))

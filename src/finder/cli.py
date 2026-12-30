@@ -72,6 +72,23 @@ def mcp(
 
 
 @app.command()
+def ui(
+    project: Annotated[Path, typer.Argument(help="The project folder.")] = Path(),
+    port: Annotated[int, typer.Option(help="0 picks a free one.", min=0, max=65535)] = 0,
+    open_browser: Annotated[
+        bool, typer.Option("--open/--no-open", help="Open the page in your browser.")
+    ] = True,
+) -> None:
+    """Open a page that shows which code is picked, why, and what grep finds instead."""
+    from finder.web import serve
+
+    try:
+        serve(project, port, open_browser, lambda url: _errors.print(f"{url}  (Ctrl+C to stop)"))
+    except FinderError as error:
+        _fail(error)
+
+
+@app.command()
 def bench(
     split: Annotated[Split, typer.Option(help="Tune on one half, report the other.")] = Split.all,
     max_tokens: Annotated[int, typer.Option(help="Budget given to every method.")] = 4000,

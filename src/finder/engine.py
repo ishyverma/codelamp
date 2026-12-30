@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -134,8 +135,18 @@ class Finder:
             raise FinderError(f"max_tokens must be at least {MIN_BUDGET}, got {max_tokens}")
         if not task.strip():
             raise FinderError("The task is empty")
+        return self.fit(self.rank(task), max_tokens, count, code_share)
+
+    def fit(
+        self,
+        ranked: Sequence[Candidate],
+        max_tokens: int,
+        count: Counter = count_tokens,
+        code_share: float = DEFAULT_CODE_SHARE,
+    ) -> Answer:
+        """The best of an existing ranking that fits within max_tokens."""
+        picks, others = pack(self.root, ranked, max_tokens, count, code_share)
         files = self._index.stats.indexed_files
-        picks, others = pack(self.root, self.rank(task), max_tokens, count, code_share)
         answer = Answer(max_tokens, 0, tuple(picks), tuple(others), files)
         return replace(answer, tokens=count(answer.render()))
 
@@ -143,6 +154,7 @@ class Finder:
 def _reasons(
     task: Task, chunk: Chunk, names: list[str], meaning: bool, keyword: bool
 ) -> tuple[str, ...]:
+    # Some piece always ranks first, even for nonsense, so a rank is never called a good match.
     reasons: list[str] = []
     if task.names_file(chunk.file_path):
         reasons.append("file named in the task")
@@ -150,7 +162,7 @@ def _reasons(
     if found := [name for name in names if name in words][:_MAX_NAMES_IN_REASON]:
         reasons.append("contains " + ", ".join(found))
     if meaning:
-        reasons.append("close in meaning")
+        reasons.append("ranked high by meaning")
     if keyword:
-        reasons.append("strong keyword match")
-    return tuple(reasons) or ("related to the task",)
+        reasons.append("ranked high by keywords")
+    return tuple(reasons) or ("ranked lower by both searches",)
