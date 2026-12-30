@@ -38,17 +38,17 @@ Claude's tokenizer is not public, so finder counts one token for every 1.8 bytes
 
 This takes about a minute after a 580 MB download, and uses no AI model. It needs [ripgrep](https://github.com/BurntSushi/ripgrep). The 92 issues come from 20 projects in [ContextBench](https://github.com/EuniAI/ContextBench), where people marked the code each fix needs.
 
-Results at 4,000 tokens, 25 December 2026:
+Results at 4,000 tokens, 30 December 2026:
 
 | Method | Right files named | Right files shown with code | Marked lines shown |
 | --- | --- | --- | --- |
 | Grep, whole files | 10.3% | 10.3% | 3.8% |
 | Grep, nearby lines | 23.4% | 23.4% | 6.9% |
 | Semble | 40.7% | 40.3% | 6.4% |
-| finder | 57.2% | 33.2% | 7.8% |
+| finder | 57.3% | 33.2% | 7.8% |
 | File paths only | 74.3% | 0.0% | 0.0% |
 
-finder names more of the right files than semble but shows code from fewer of them. In a first test with Claude Code, the two performed the same.
+finder names more of the right files than semble but shows code from fewer of them.
 
 The tasks are split by project. Tune with `--split tune` and quote results from `--split report`. `--tiktoken` counts the way other published benchmarks do.
 
@@ -57,6 +57,25 @@ The tasks are split by project. Tune with `--split tune` and quote results from 
     uv run finder bench --agent --split report --runs 3 --output runs.jsonl
 
 This runs Claude Code with no search tool, with semble's own MCP server and with finder. It uses your own Claude plan, and three runs of the 50 reporting issues means 450 sessions. Claude can only read files. Give the same `--output` again to continue a stopped run.
+
+Results on the 50 reporting issues from 10 projects, three runs each with Claude Haiku 5.5, 25 and 30 December 2026:
+
+| Setup | Tokens, average | Tokens, median | Tool calls | Files to edit found | Named files that were right |
+| --- | --- | --- | --- | --- | --- |
+| No search tool | 60,712 | 46,193 | 5.3 | 79.1% | 82.9% |
+| Semble | 45,392 | 42,827 | 3.7 | 81.3% | 85.8% |
+| finder | 40,323 | 36,267 | 3.4 | 78.3% | 85.2% |
+
+The targets were set before the runs. finder met one of four:
+
+| Target | Result | Met |
+| --- | --- | --- |
+| Median tokens no higher than with no tool | 21% lower | Yes |
+| At least 40% fewer tool calls | 36% fewer | No |
+| Files found no less often than with no tool | 0.8 points lower | No |
+| Better than semble on one of these, worse on none | Better on tokens and calls, worse on files found | No |
+
+The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. Each run is saved in [results](results/gate-2026-12-25.jsonl).
 
 ## Develop
 
