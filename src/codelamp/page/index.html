@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#dfeaff">
-<title>finder</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%233173fe'/%3E%3Cg fill='%23fff'%3E%3Crect x='3.5' y='3.5' width='4' height='4' opacity='.4'/%3E%3Crect x='8.5' y='3.5' width='4' height='4'/%3E%3Crect x='3.5' y='8.5' width='4' height='4' opacity='.4'/%3E%3Crect x='8.5' y='8.5' width='4' height='4' opacity='.4'/%3E%3C/g%3E%3C/svg%3E">
+<title>Codelamp</title>
+<link rel="icon" href="icon.svg">
 <link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="page.css">
 <script src="page.js" defer></script>
@@ -14,14 +14,14 @@
 <body>
 <section class="stage">
   <header>
-    <a class="name" href="/">finder</a>
+    <a class="name" href="/"><img src="icon.svg" width="28" height="28" alt="">Codelamp</a>
     <p id="project"></p>
     <a class="link" href="#benchmark">Benchmark</a>
   </header>
 
   <form id="ask">
     <h1><span>See the code</span><br><span>Claude gets</span></h1>
-    <p class="intro">Ask about your project and see which code finder picks, and why.</p>
+    <p class="intro">Ask about your project and see which code Codelamp picks, and why.</p>
     <div class="desk">
     <div class="buddy new" data-mood="idle" aria-hidden="true"><i></i><i></i></div>
     <div class="field">
@@ -51,7 +51,7 @@
         <input id="limit" type="range" min="200" max="8000" step="100" value="800" aria-describedby="limit-help">
         <p id="limit-help">Claude gets 800 unless it asks for more.</p>
       </div>
-      <div class="spend" id="finder-spend"><h3>finder</h3><div class="bar"></div><p></p></div>
+      <div class="spend" id="codelamp-spend"><h3>Codelamp</h3><div class="bar"></div><p></p></div>
       <div class="spend" id="grep-spend"><h3>Grep</h3><div class="bar"></div><p></p></div>
       <p class="key"><i class="k-code"></i>Code <i class="k-named"></i>Files named only</p>
     </aside>
@@ -59,13 +59,13 @@
     <div class="answer">
       <div class="toolbar">
         <div class="switch" role="group" aria-label="Answer to show">
-          <button type="button" data-show="finder" aria-pressed="true">finder</button>
+          <button type="button" data-show="codelamp" aria-pressed="true">Codelamp</button>
           <button type="button" data-show="grep" aria-pressed="false">Grep</button>
           
         </div>
         <button type="button" id="copy"><span>Copy answer</span></button>
       </div>
-      <div id="finder" class="list"></div>
+      <div id="codelamp" class="list"></div>
       <div id="grep" class="list" hidden></div>
     </div>
   </div>
@@ -73,7 +73,7 @@
   <section id="benchmark" aria-labelledby="benchmark-title">
     <div class="verdict">
       <h2 id="benchmark-title"><span>It saves tokens.</span><br><span>It doesn’t find more.</span></h2>
-      <p>Claude Code used the fewest tokens and tool calls with finder. It found no more of the right files, and semble found slightly more. finder met one of the four targets set before the test.</p>
+      <p>Claude Code used the fewest tokens and tool calls with Codelamp. It found no more of the right files, and semble found slightly more. Codelamp met one of the four targets set before the test.</p>
       <p class="note">50 real issues from 10 projects, three runs each with Claude Haiku 5.5, December 2026. The differences in files found are small enough to be chance.</p>
     </div>
     <div class="charts">
@@ -81,19 +81,19 @@
         <caption>Tokens per issue</caption>
         <tr><th scope="row">No tool</th><td>60.7k</td></tr>
         <tr><th scope="row">Semble</th><td>45.4k</td></tr>
-        <tr><th scope="row">finder</th><td>40.3k</td></tr>
+        <tr><th scope="row">Codelamp</th><td>40.3k</td></tr>
       </table>
       <table class="calls">
         <caption>Tool calls per issue</caption>
         <tr><th scope="row">No tool</th><td>5.3</td></tr>
         <tr><th scope="row">Semble</th><td>3.7</td></tr>
-        <tr><th scope="row">finder</th><td>3.4</td></tr>
+        <tr><th scope="row">Codelamp</th><td>3.4</td></tr>
       </table>
       <table class="found">
         <caption>Right files found</caption>
         <tr><th scope="row">No tool</th><td>79.1%</td></tr>
         <tr><th scope="row">Semble</th><td>81.3%</td></tr>
-        <tr><th scope="row">finder</th><td>78.3%</td></tr>
+        <tr><th scope="row">Codelamp</th><td>78.3%</td></tr>
       </table>
     </div>
   </section>

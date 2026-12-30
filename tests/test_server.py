@@ -9,16 +9,16 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import TextContent
 
-from finder import FinderError
-from finder.server import create_server
-from finder.tokens import count_tokens
+from codelamp import CodelampError
+from codelamp.server import create_server
+from codelamp.tokens import count_tokens
 
 
 def test_agent_finds_code_and_sees_later_edits(project: Path, own_cache: Path) -> None:
     async def talk() -> None:
         server = StdioServerParameters(
             command=sys.executable,
-            args=["-m", "finder", "mcp", str(project)],
+            args=["-m", "codelamp", "mcp", str(project)],
             env={"SEMBLE_CACHE_LOCATION": str(own_cache)},
         )
         async with stdio_client(server) as streams, ClientSession(*streams) as session:
@@ -49,5 +49,5 @@ def test_agent_finds_code_and_sees_later_edits(project: Path, own_cache: Path) -
 
 
 def test_refuses_a_missing_folder(tmp_path: Path) -> None:
-    with pytest.raises(FinderError, match="Not a folder"):
+    with pytest.raises(CodelampError, match="Not a folder"):
         create_server(tmp_path / "gone")

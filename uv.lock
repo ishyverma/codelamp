@@ -287,6 +287,60 @@ wheels = [
 ]
 
 [[package]]
+name = "codelamp"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "mcp" },
+    { name = "platformdirs" },
+    { name = "pygments" },
+    { name = "rich" },
+    { name = "semble" },
+    { name = "starlette" },
+    { name = "typer" },
+    { name = "uvicorn" },
+]
+
+[package.optional-dependencies]
+bench = [
+    { name = "pyarrow" },
+    { name = "tiktoken" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "hypothesis" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "mcp", specifier = ">=2,<3" },
+    { name = "platformdirs", specifier = ">=4" },
+    { name = "pyarrow", marker = "extra == 'bench'", specifier = ">=20" },
+    { name = "pygments", specifier = ">=2.19" },
+    { name = "rich", specifier = ">=13" },
+    { name = "semble", specifier = ">=0.9.2,<0.10" },
+    { name = "starlette", specifier = ">=1,<2" },
+    { name = "tiktoken", marker = "extra == 'bench'", specifier = ">=0.12" },
+    { name = "typer", specifier = ">=0.20" },
+    { name = "uvicorn", specifier = ">=0.40" },
+]
+provides-extras = ["bench"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "hypothesis" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+    { name = "ruff" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -383,60 +437,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/fd/31/6a97257d2f6c287adae314ac5cdaf20fd89d700497daacbb16b9fa415b73/filelock-4.7.0.tar.gz", hash = "sha256:e8bd243a446fc6d5b72beaf66ea9c8fe861b9c9282cd22866c41e9899182c076", size = 776112, upload-time = "2026-12-18T23:46:05.467Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl", hash = "sha256:4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b", size = 250968, upload-time = "2026-12-18T23:46:03.958Z" },
-]
-
-[[package]]
-name = "finder"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "mcp" },
-    { name = "platformdirs" },
-    { name = "pygments" },
-    { name = "rich" },
-    { name = "semble" },
-    { name = "starlette" },
-    { name = "typer" },
-    { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-bench = [
-    { name = "pyarrow" },
-    { name = "tiktoken" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "hypothesis" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mcp", specifier = ">=2,<3" },
-    { name = "platformdirs", specifier = ">=4" },
-    { name = "pyarrow", marker = "extra == 'bench'", specifier = ">=20" },
-    { name = "pygments", specifier = ">=2.19" },
-    { name = "rich", specifier = ">=13" },
-    { name = "semble", specifier = ">=0.9.2,<0.10" },
-    { name = "starlette", specifier = ">=1,<2" },
-    { name = "tiktoken", marker = "extra == 'bench'", specifier = ">=0.12" },
-    { name = "typer", specifier = ">=0.20" },
-    { name = "uvicorn", specifier = ">=0.40" },
-]
-provides-extras = ["bench"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "hypothesis" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
-    { name = "ruff" },
 ]
 
 [[package]]

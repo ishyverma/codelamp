@@ -21,8 +21,8 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-from finder.bench.data import BenchTask, extract
-from finder.engine import Finder, FinderError
+from codelamp.bench.data import BenchTask, extract
+from codelamp.engine import Codelamp, CodelampError
 
 Row = dict[str, Any]
 Command = Callable[[Path], list[str]]
@@ -53,8 +53,10 @@ class Arm:
 
 NO_TOOL = Arm("no tool")
 SEMBLE = Arm("semble", "search", lambda _: [str(Path(sys.executable).with_name("semble"))])
-FINDER = Arm("finder", "find_code", lambda root: [sys.executable, "-m", "finder", "mcp", str(root)])
-ARMS = (NO_TOOL, SEMBLE, FINDER)
+CODELAMP = Arm(
+    "codelamp", "find_code", lambda root: [sys.executable, "-m", "codelamp", "mcp", str(root)]
+)
+ARMS = (NO_TOOL, SEMBLE, CODELAMP)
 
 
 def run(
@@ -68,10 +70,10 @@ def run(
 ) -> list[Row]:
     """Run whatever is not in the output file yet, saving each result as it arrives."""
     if not shutil.which("claude"):
-        raise FinderError("The agent benchmark needs Claude Code installed and signed in.")
+        raise CodelampError("The agent benchmark needs Claude Code installed and signed in.")
     rows = [json.loads(line) for line in output.read_text().splitlines()] if output.exists() else []
     if any(row["model"] != model for row in rows):
-        raise FinderError(f"{output} holds results from another model. Choose a new file.")
+        raise CodelampError(f"{output} holds results from another model. Choose a new file.")
     finished = {(row["task"], row["arm"], row["run"]) for row in rows}
     lock = Lock()
 
@@ -82,12 +84,12 @@ def run(
             on_done()
         if not todo:
             return
-        with tempfile.TemporaryDirectory(prefix="finder-agent-") as folder:
+        with tempfile.TemporaryDirectory(prefix="codelamp-agent-") as folder:
             root = Path(folder).resolve() / "project"
             root.mkdir()
             extract(task.archive, root)
             with lock:  # indexing uses a lot of memory, so one at a time
-                Finder(root)
+                Codelamp(root)
             for arm, n in todo:
                 row = {"task": task.id, "project": task.project, "arm": arm.name, "run": n}
                 row |= {"model": model, **_ask(task, arm, root, model)}
@@ -96,7 +98,7 @@ def run(
                     rows.append(row)
                 on_done()
 
-    with tempfile.TemporaryDirectory(prefix="finder-index-") as cache:
+    with tempfile.TemporaryDirectory(prefix="codelamp-index-") as cache:
         before = os.environ.get("SEMBLE_CACHE_LOCATION")
         os.environ["SEMBLE_CACHE_LOCATION"] = cache  # both tools find a ready index here
         pool = ThreadPoolExecutor(workers)
@@ -143,7 +145,7 @@ def _ask(task: BenchTask, arm: Arm, root: Path, model: str) -> Row:
             problem = str((result or {}).get("result") or done.stderr or done.stdout)[-300:]
             continue
         return read_run(events, result, task.edited, arm, root)
-    raise FinderError(f"Claude Code failed on {task.id} ({arm.name}): {problem}")
+    raise CodelampError(f"Claude Code failed on {task.id} ({arm.name}): {problem}")
 
 
 def read_run(events: list[Row], result: Row, edited: frozenset[str], arm: Arm, root: Path) -> Row:
@@ -152,7 +154,7 @@ def read_run(events: list[Row], result: Row, edited: frozenset[str], arm: Arm, r
     statuses = [server["status"] for server in start.get("mcp_servers", [])]
     if arm.command and (not statuses or "failed" in statuses):
         # Claude Code carries on without a broken server, which would spoil the comparison.
-        raise FinderError(f"The {arm.name} MCP server did not start")
+        raise CodelampError(f"The {arm.name} MCP server did not start")
     calls = [
         block["name"]
         for event in events

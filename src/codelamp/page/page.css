@@ -26,7 +26,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
 ::selection { background: var(--half); }
 
-/* Marked text: finder highlights what matters, so its headings do too */
+/* Marked text: codelamp highlights what matters, so its headings do too */
 h1 span, h2 span { display: inline-block; padding: 0 0.18em 0.05em; background: var(--ink); color: #fff; }
 h1 span + br + span, h2 span + br + span { margin-top: 5px; }
 h1 span { animation: mark 550ms var(--ease-in-out) backwards; }
@@ -54,7 +54,7 @@ h1 span + br + span { animation-delay: 140ms; }
 .stage :focus-visible { outline-color: #fff; }
 header { display: flex; align-items: center; gap: 14px; height: 80px; color: var(--ink); }
 #project { margin-right: auto; font-size: 15px; }
-.name { color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
+.name { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
 .link { padding: 8px 16px; border: 1px dashed rgb(7 22 58 / 0.45); color: var(--ink); text-decoration: none; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
 #ask { max-width: 760px; margin: 56px auto 0; text-align: center; }
 h1 { font-size: clamp(38px, 4.7vw, 62px); font-weight: 500; line-height: 1.14; letter-spacing: -0.04em; }
@@ -160,7 +160,7 @@ article.on { border: 1px solid var(--blue); }
 .title h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .title h3 small { margin-left: 8px; color: var(--soft); font-size: 14px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
 .title h3 b { padding: 1px 6px 2px; margin-left: -6px; font-weight: 600; }
-#finder .title h3 b { margin-left: 0; background: var(--blue); color: #fff; }
+#codelamp .title h3 b { margin-left: 0; background: var(--blue); color: #fff; }
 .title .size { color: var(--soft); font-size: 14px; line-height: 27px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .title .dir { grid-column: 1 / -1; color: var(--soft); font: 13px/20px var(--mono); overflow-wrap: anywhere; }
 .title .why { grid-column: 1 / -1; margin-top: 8px; color: var(--deep); font-size: 15px; }

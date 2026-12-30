@@ -28,25 +28,28 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from finder.answer import MIN_BUDGET, PIECES_PER_FILE, Answer, Candidate, read_lines
-from finder.bench import methods
-from finder.engine import Finder, FinderError
-from finder.server import DEFAULT_CODE_SHARE
-from finder.task import Task
-from finder.tokens import count_tokens
+from codelamp.answer import MIN_BUDGET, PIECES_PER_FILE, Answer, Candidate, read_lines
+from codelamp.bench import methods
+from codelamp.engine import Codelamp
+from codelamp.errors import CodelampError
+from codelamp.grep import FileHits, grep
+from codelamp.server import DEFAULT_CODE_SHARE
+from codelamp.task import Task
+from codelamp.tokens import count_tokens
 
 _HOST = "127.0.0.1"
 _MAX_TOKENS = 8000
 _MAX_BODY = 200_000  # bytes, far more than any bug report
 _LEFT_OUT_SHOWN = 12
 _PAGE = {"/": ("index.html", "text/html"), "/page.css": ("page.css", "text/css")}
+_PAGE["/icon.svg"] = ("icon.svg", "image/svg+xml")
 _PAGE["/page.js"] = ("page.js", "text/javascript")
 for _font in ("instrument-sans.woff2", "jetbrains-mono.woff2"):
     _PAGE[f"/{_font}"] = (f"fonts/{_font}", "font/woff2")
 _HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self';"
-    " connect-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none';"
-    " frame-ancestors 'none'",
+    " connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none';"
+    " form-action 'none'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
@@ -65,17 +68,17 @@ class _Search:
     """Answers questions about one project. The last ranking is kept, so the slider is quick."""
 
     def __init__(self, project: Path) -> None:
-        self._engine = Finder(project)
+        self._engine = Codelamp(project)
         self._lock = Lock()
         self._task = ""
         self._ranked: list[Candidate] = []
-        self._hits: list[methods.FileHits] = []
+        self._hits: list[FileHits] = []
         self._no_grep = ""
 
     def about(self) -> Json:
         return {
             "project": self._engine.root.name,
-            "files": self._engine.index.stats.indexed_files,
+            "files": self._engine.files,
         }
 
     def ask(self, question: Question) -> Json:
@@ -90,7 +93,7 @@ class _Search:
             if not self._no_grep:
                 grep = _grep(root, self._hits, question)
             return self.about() | {
-                "finder": _finder(answer, self._ranked, root),
+                "codelamp": _codelamp(answer, self._ranked, root),
                 "grep": grep,
             }
 
@@ -99,13 +102,13 @@ class _Search:
         self._ranked = self._engine.rank(text)
         self._no_grep = ""
         try:
-            self._hits = methods.grep(self._engine.root, Task.parse(text).keywords)
-        except FinderError:
+            self._hits = grep(self._engine.root, Task.parse(text).keywords)
+        except CodelampError:
             self._no_grep = "Install ripgrep to compare with grep."
         self._task = text
 
 
-def _finder(answer: Answer, ranked: Sequence[Candidate], root: Path) -> Json:
+def _codelamp(answer: Answer, ranked: Sequence[Candidate], root: Path) -> Json:
     return {
         "tokens": answer.tokens,
         "text": answer.render(),
@@ -156,7 +159,7 @@ def left_out(answer: Answer, ranked: Sequence[Candidate]) -> list[Json]:
     ]
 
 
-def _grep(root: Path, hits: list[methods.FileHits], question: Question) -> Json:
+def _grep(root: Path, hits: list[FileHits], question: Question) -> Json:
     found = methods.grep_nearby(root, hits, question.max_tokens, count_tokens)
     picks: list[Json] = []
     for path, numbers in found.lines.items():
@@ -209,7 +212,7 @@ def create_app(project: Path) -> Starlette:
 
     async def page(request: Request) -> Response:
         name, kind = _PAGE[request.url.path]
-        body = (files("finder") / "page" / name).read_bytes()
+        body = (files("codelamp") / "page" / name).read_bytes()
         return Response(body, media_type=kind, headers=_HEADERS)
 
     async def about(_: Request) -> Response:
@@ -230,7 +233,7 @@ def create_app(project: Path) -> Starlette:
             return refuse("The question or the limit is not valid.", 400)
         try:
             return JSONResponse(await run_in_threadpool(search.ask, question), headers=_HEADERS)
-        except FinderError as error:
+        except CodelampError as error:
             return refuse(str(error), 422)
 
     return Starlette(
@@ -252,7 +255,7 @@ def serve(project: Path, port: int, open_browser: bool, ready: Callable[[str], N
         try:
             listener.bind((_HOST, port))
         except OSError as error:
-            raise FinderError(f"Port {port} is not available") from error
+            raise CodelampError(f"Port {port} is not available") from error
         listener.listen()  # so a browser that opens early waits instead of failing
         url = f"http://{_HOST}:{listener.getsockname()[1]}"
         ready(url)

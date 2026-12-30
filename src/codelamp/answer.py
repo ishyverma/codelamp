@@ -7,7 +7,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from finder.tokens import Counter, count_tokens
+from codelamp.secrets import hide
+from codelamp.tokens import Counter, count_tokens
 
 MIN_BUDGET = 200
 DEFAULT_CODE_SHARE = 0.8  # the rest is kept for listing other likely files
@@ -71,12 +72,13 @@ class Answer:
     picks: tuple[Pick, ...] = ()
     others: tuple[Other, ...] = ()
     files_indexed: int = 0
+    note: str = ""  # something the reader must know, such as a weaker search
 
     def render(self) -> str:
         """The exact text an agent receives."""
         if not self.picks and not self.others:
-            return "Nothing in this project matched the task.\n"
-        return _render(self.picks, self.others)
+            return self.note + "Nothing in this project matched the task.\n"
+        return self.note + _render(self.picks, self.others)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -96,7 +98,7 @@ def read_lines(root: Path, path: str) -> list[str]:
         return []
     try:
         # Split on newlines only: splitlines() also breaks on form feeds and shifts line numbers.
-        text = target.read_bytes().decode("utf-8", errors="replace")
+        text = hide(target.read_bytes().decode("utf-8", errors="replace"))
     except OSError:
         return []
     lines = [line.removesuffix("\r") for line in text.split("\n")]

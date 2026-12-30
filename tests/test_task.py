@@ -1,4 +1,4 @@
-from finder.task import Task
+from codelamp.task import Task
 
 
 def test_prefers_names_that_look_like_code() -> None:

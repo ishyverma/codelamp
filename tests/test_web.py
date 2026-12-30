@@ -10,9 +10,8 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from finder import FinderError
-from finder.bench import methods
-from finder.web import create_app, serve
+from codelamp import CodelampError, grep
+from codelamp.web import create_app, serve
 
 URL = "http://127.0.0.1"
 QUESTION = "refreshToken is ignored after login"
@@ -33,7 +32,8 @@ def plain(lines: list[str]) -> str:
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/page.css", "/page.js", "/instrument-sans.woff2", "/jetbrains-mono.woff2"]
+    "path",
+    ["/", "/page.css", "/page.js", "/icon.svg", "/instrument-sans.woff2", "/jetbrains-mono.woff2"],
 )
 def test_serves_the_page(project: Path, path: str) -> None:
     response = client(project).get(path)
@@ -43,7 +43,7 @@ def test_serves_the_page(project: Path, path: str) -> None:
 
 @pytest.mark.parametrize("limit", [200, 400, 800, 8000])
 def test_shows_the_real_code_within_the_limit(project: Path, limit: int) -> None:
-    answer = ask(client(project), max_tokens=limit)["finder"]
+    answer = ask(client(project), max_tokens=limit)["codelamp"]
     assert answer["tokens"] <= limit
     for pick in answer["picks"]:
         source = (project / pick["path"]).read_text().split("\n")
@@ -60,17 +60,17 @@ def test_compares_with_grep(project: Path) -> None:
 
 
 def test_works_without_ripgrep(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(methods.shutil, "which", lambda _: None)
+    monkeypatch.setattr(grep.shutil, "which", lambda _: None)
     answer = ask(client(project))
     assert "ripgrep" in answer["grep"]["problem"]
-    assert answer["finder"]["picks"]
+    assert answer["codelamp"]["picks"]
 
 
 def test_every_ranked_file_is_shown_named_or_left_out(project: Path) -> None:
     for number in range(30):
         text = f"def refreshToken_{number}(session):\n    return session\n"
         (project / f"auth/copy_{number}.py").write_text(text)
-    answer = ask(client(project), max_tokens=300)["finder"]
+    answer = ask(client(project), max_tokens=300)["codelamp"]
     groups = {group["why"]: group["total"] for group in answer["left_out"]}
     assert groups["room"] > 0
     used = {item["path"] for item in answer["picks"] + answer["others"]}
@@ -84,7 +84,7 @@ def test_code_cannot_add_html_to_the_page(project: Path) -> None:
     answer = ask(client(project), "evil_marker", 4000)
     lines = [
         line
-        for side in ("finder", "grep")
+        for side in ("codelamp", "grep")
         for pick in answer[side].get("picks", [])
         for line in pick["lines"]
     ]
@@ -96,7 +96,7 @@ def test_sees_a_file_edited_between_questions(project: Path) -> None:
     page = client(project)
     ask(page)
     (project / "auth/logout.py").write_text("def purge_cookies(jar):\n    jar.clear()\n")
-    picks = ask(page, "purge_cookies")["finder"]["picks"]
+    picks = ask(page, "purge_cookies")["codelamp"]["picks"]
     assert picks[0]["path"] == "auth/logout.py"
 
 
@@ -124,5 +124,5 @@ def test_explains_a_busy_port(project: Path) -> None:
     with socket.socket() as taken:
         taken.bind(("127.0.0.1", 0))
         taken.listen()
-        with pytest.raises(FinderError, match="not available"):
+        with pytest.raises(CodelampError, match="not available"):
             serve(project, taken.getsockname()[1], False, lambda _: None)

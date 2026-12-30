@@ -3,6 +3,7 @@
 import json
 import tempfile
 from enum import StrEnum
+from importlib.metadata import version
 from pathlib import Path
 from statistics import fmean, median
 from typing import TYPE_CHECKING, Annotated, NoReturn
@@ -12,11 +13,11 @@ from rich.console import Console
 from rich.progress import Progress
 from rich.table import Table
 
-from finder.answer import Answer
-from finder.engine import Finder, FinderError
+from codelamp.answer import Answer
+from codelamp.engine import Codelamp, CodelampError
 
 if TYPE_CHECKING:
-    from finder.bench.data import BenchTask
+    from codelamp.bench.data import BenchTask
 
 app = typer.Typer(
     help="Finds the code that matters for a task, within a strict token budget.",
@@ -38,6 +39,22 @@ def _fail(error: Exception) -> NoReturn:
     raise typer.Exit(1)
 
 
+def _show_version(wanted: bool) -> None:
+    if wanted:
+        typer.echo(version("codelamp"))
+        raise typer.Exit
+
+
+@app.callback()
+def main(
+    _: Annotated[
+        bool,
+        typer.Option("--version", help="Print the version.", callback=_show_version, is_eager=True),
+    ] = False,
+) -> None:
+    pass
+
+
 @app.command()
 def search(
     task: Annotated[str, typer.Argument(help="A question, or the full text of a bug report.")],
@@ -47,15 +64,64 @@ def search(
 ) -> None:
     """Print the code that matters for a task."""
     try:
-        answer: Answer = Finder(project).find(task, max_tokens)
-    except FinderError as error:
+        answer: Answer = Codelamp(project).find(task, max_tokens)
+    except CodelampError as error:
         _fail(error)
     typer.echo(json.dumps(answer.to_dict(), indent=2) if as_json else answer.render(), nl=as_json)
     if not as_json:
         _errors.print(
-            f"{len(answer.picks)} pieces of code, {len(answer.others)} other files,"
-            f" at most {answer.tokens} of {max_tokens} tokens"
+            f"Code shown: {len(answer.picks)}. Other files named: {len(answer.others)}."
+            f" At most {answer.tokens} of {max_tokens} tokens."
         )
+
+
+def _report(project: Path) -> bool:
+    from codelamp.setup import check
+
+    fine = True
+    for works, message in check(project):
+        fine = fine and works is not False
+        status = {True: "ok  ", False: "FAIL", None: "note"}[works]
+        _errors.print(f"{status}  {message}", markup=False, soft_wrap=True)
+    return fine
+
+
+@app.command()
+def setup(
+    project: Annotated[Path, typer.Argument(help="The project folder.")] = Path(),
+) -> None:
+    """Check that everything works, then connect Claude Code to codelamp for this project."""
+    from codelamp.setup import connect
+
+    if not _report(project):
+        _fail(CodelampError("Nothing was connected. Fix the problem above and run this again."))
+    try:
+        connect(project)
+    except CodelampError as error:
+        _fail(error)
+    _errors.print("Connected. Start a new Claude Code session in this project to use it.")
+
+
+@app.command()
+def doctor(
+    project: Annotated[Path, typer.Argument(help="The project folder.")] = Path(),
+) -> None:
+    """Say what works and what does not, by really using each part."""
+    if not _report(project):
+        raise typer.Exit(1)
+
+
+@app.command()
+def remove(
+    project: Annotated[Path, typer.Argument(help="The project folder.")] = Path(),
+) -> None:
+    """Undo setup and delete the project's index. Your code is not touched."""
+    from codelamp.setup import disconnect
+
+    removed = disconnect(project)
+    _errors.print(
+        f"Removed {' and '.join(removed)}." if removed else "There was nothing to remove."
+    )
 
 
 @app.command()
@@ -63,11 +129,11 @@ def mcp(
     project: Annotated[Path, typer.Argument(help="The project folder.")] = Path(),
 ) -> None:
     """Run the MCP server that coding agents connect to."""
-    from finder.server import create_server
+    from codelamp.server import create_server
 
     try:
         create_server(project).run()
-    except FinderError as error:
+    except CodelampError as error:
         _fail(error)
 
 
@@ -80,11 +146,11 @@ def ui(
     ] = True,
 ) -> None:
     """Open a page that shows which code is picked, why, and what grep finds instead."""
-    from finder.web import serve
+    from codelamp.web import serve
 
     try:
         serve(project, port, open_browser, lambda url: _errors.print(f"{url}  (Ctrl+C to stop)"))
-    except FinderError as error:
+    except CodelampError as error:
         _fail(error)
 
 
@@ -98,18 +164,22 @@ def bench(
         bool, typer.Option("--tiktoken", help="Count with OpenAI's tokenizer instead.")
     ] = False,
     output: Annotated[Path | None, typer.Option(help="Save every task's scores here.")] = None,
+    baseline: Annotated[
+        Path | None,
+        typer.Option(help="Fail if codelamp scores more than 2 points below this file."),
+    ] = None,
     agent: Annotated[
         bool, typer.Option("--agent", help="Run Claude Code on the tasks, using your own plan.")
     ] = False,
     runs: Annotated[int, typer.Option(min=1, help="With --agent: runs per task.")] = 3,
     model: Annotated[str, typer.Option(help="With --agent: the Claude model.")] = "haiku",
 ) -> None:
-    """Compare finder with grep and semble on real issues.
+    """Compare codelamp with grep and semble on real issues.
 
     Uses no AI model unless --agent is given. An agent run can be stopped and continued by
     giving the same --output file again.
     """
-    from finder.bench import data
+    from codelamp.bench import data
 
     try:
         with Progress(console=_errors) as progress:
@@ -119,8 +189,12 @@ def bench(
             if agent:
                 tables = _agent_bench(progress, tasks, runs, model, workers, output)
             else:
-                tables = [_retrieval_bench(progress, tasks, max_tokens, workers, tiktoken, output)]
-    except FinderError as error:
+                tables = [
+                    _retrieval_bench(
+                        progress, tasks, max_tokens, workers, tiktoken, output, baseline
+                    )
+                ]
+    except CodelampError as error:
         _fail(error)
     for table in tables:
         Console().print(table)
@@ -145,8 +219,9 @@ def _retrieval_bench(
     workers: int | None,
     tiktoken: bool,
     output: Path | None,
+    baseline: Path | None,
 ) -> Table:
-    from finder.bench import run
+    from codelamp.bench import run
 
     step = progress.add_task("Running tasks", total=len(tasks))
     rows = run.run(
@@ -158,6 +233,8 @@ def _retrieval_bench(
     )
     if output:
         output.write_text(json.dumps(rows, indent=1) + "\n")
+    if baseline:
+        run.compare(rows, json.loads(baseline.read_text()))
     unit = "tiktoken tokens" if tiktoken else "tokens"
     table = _table(
         f"{_title(tasks)}, {max_tokens} {unit}",
@@ -178,7 +255,7 @@ def _agent_bench(
     workers: int | None,
     output: Path | None,
 ) -> list[Table]:
-    from finder.bench import agent, run
+    from codelamp.bench import agent, run
 
     step = progress.add_task("Running Claude Code", total=len(tasks) * len(agent.ARMS) * runs)
     with tempfile.TemporaryDirectory() as folder:
@@ -207,8 +284,8 @@ def _agent_bench(
             f"{fmean(column['recall']):.1%}",
             f"{fmean(column['precision']):.1%}",
         )
-    ours = agent.FINDER.name
-    gaps = _table("finder minus the other setup, with 95% range", "Measure", "No tool", "Semble")
+    ours = agent.CODELAMP.name
+    gaps = _table("codelamp minus the other setup, with 95% range", "Measure", "No tool", "Semble")
     for measure in agent.MEASURES:
         cells: list[str] = []
         for other in (agent.NO_TOOL.name, agent.SEMBLE.name):

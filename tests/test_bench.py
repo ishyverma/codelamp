@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from finder.bench import data
-from finder.bench.data import BenchTask, extract
-from finder.bench.methods import Found, run_all
-from finder.bench.run import averages, run, score
-from finder.tokens import count_tokens
+from codelamp.bench import data
+from codelamp.bench.data import BenchTask, extract
+from codelamp.bench.methods import Found, run_all
+from codelamp.bench.run import averages, run, score
+from codelamp.tokens import count_tokens
 
 
 def make_task() -> BenchTask:
@@ -74,7 +74,7 @@ def test_archives_cannot_write_outside_the_folder(tmp_path: Path, name: str) -> 
 
 
 def test_first_error_stops_the_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("finder.bench.data.cache_dir", lambda: tmp_path)
+    monkeypatch.setattr("codelamp.bench.data.cache_dir", lambda: tmp_path)
     missing = [replace(make_task(), archive_url=f"https://github.com/a/{n}") for n in range(300)]
     done: list[None] = []
     started = time.monotonic()

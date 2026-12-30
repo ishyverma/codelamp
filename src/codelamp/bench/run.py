@@ -8,14 +8,15 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
-from finder.bench.data import BenchTask, extract
-from finder.bench.methods import Found, run_all
-from finder.engine import FinderError, cache_dir
-from finder.tokens import Counter, count_tokens
+from codelamp.bench.data import BenchTask, extract
+from codelamp.bench.methods import Found, run_all
+from codelamp.engine import CodelampError, cache_dir
+from codelamp.tokens import Counter, count_tokens
 
 Row = dict[str, Any]
 SCORES = ("files_named", "files_shown", "lines_shown", "edit_named", "tokens")
 _TOLERANCE = 1  # rounding
+_ALLOWED_DROP = 0.02
 
 
 def default_workers() -> int:
@@ -47,14 +48,14 @@ def score(task: BenchTask, found: Found) -> dict[str, float]:
 
 def run_task(task: BenchTask, budget: int, tiktoken: bool) -> list[Row]:
     count = tiktoken_counter() if tiktoken else count_tokens
-    with tempfile.TemporaryDirectory(prefix="finder-bench-") as folder:
+    with tempfile.TemporaryDirectory(prefix="codelamp-bench-") as folder:
         root = Path(folder).resolve()
         extract(task.archive, root)
         found = run_all(root, task.issue, budget, count)
     rows: list[Row] = []
     for method, result in found.items():
         if result.tokens > budget + _TOLERANCE:
-            raise FinderError(f"{method} used {result.tokens} of {budget} tokens on {task.id}")
+            raise CodelampError(f"{method} used {result.tokens} of {budget} tokens on {task.id}")
         about = {"task": task.id, "project": task.project, "split": task.split, "method": method}
         rows.append({**about, **score(task, result)})
     return rows
@@ -79,6 +80,16 @@ def run(
         pool.shutdown(cancel_futures=True)  # after an error, skip the tasks not started yet
     order = {task.id: position for position, task in enumerate(tasks)}
     return sorted(rows, key=lambda row: order[row["task"]])
+
+
+def compare(rows: Sequence[Row], earlier: Sequence[Row]) -> None:
+    """Fail when codelamp got clearly worse than in an earlier run over the same tasks."""
+    if {row["task"] for row in rows} != {row["task"] for row in earlier}:
+        raise CodelampError("The earlier results cover other tasks, so they cannot be compared")
+    now, before = averages(rows)["codelamp"], averages(earlier)["codelamp"]
+    for name in ("files_named", "files_shown", "edit_named"):
+        if now[name] < before[name] - _ALLOWED_DROP:
+            raise CodelampError(f"{name} dropped from {before[name]:.1%} to {now[name]:.1%}")
 
 
 def averages(rows: Sequence[Row]) -> dict[str, dict[str, float]]:

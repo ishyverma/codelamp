@@ -3,7 +3,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from finder.cli import app
+from codelamp.cli import app
 
 run = CliRunner().invoke
 

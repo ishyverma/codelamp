@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
-from finder import FinderError
-from finder.bench import agent
-from finder.bench.agent import FINDER, NO_TOOL, difference, parse_files, per_task, read_run
+from codelamp import CodelampError
+from codelamp.bench import agent
+from codelamp.bench.agent import CODELAMP, NO_TOOL, difference, parse_files, per_task, read_run
 
 ROOT = Path("/work/project")
 
@@ -29,7 +29,7 @@ RESULT = {
 
 
 def test_scores_a_run() -> None:
-    row = read_run(_events(), RESULT, frozenset({"src/a.py", "src/c.py"}), FINDER, ROOT)
+    row = read_run(_events(), RESULT, frozenset({"src/a.py", "src/c.py"}), CODELAMP, ROOT)
     assert row["tokens"] == 115
     assert row["calls"] == 2
     assert row["searches"] == 1
@@ -38,8 +38,8 @@ def test_scores_a_run() -> None:
 
 
 def test_a_broken_server_stops_the_benchmark() -> None:
-    with pytest.raises(FinderError, match="did not start"):
-        read_run(_events("failed"), RESULT, frozenset(), FINDER, ROOT)
+    with pytest.raises(CodelampError, match="did not start"):
+        read_run(_events("failed"), RESULT, frozenset(), CODELAMP, ROOT)
 
 
 @pytest.mark.parametrize(
@@ -57,9 +57,9 @@ def test_reads_the_named_files(text: str, expected: set[str]) -> None:
 
 
 def test_runs_of_one_task_are_averaged_first() -> None:
-    base = {"task": "t", "arm": "finder", "recall": 1, "precision": 1, "calls": 1, "searches": 1}
+    base = {"task": "t", "arm": "codelamp", "recall": 1, "precision": 1, "calls": 1, "searches": 1}
     scores = per_task([{**base, "tokens": 100}, {**base, "tokens": 300}])
-    assert scores["finder"]["t"]["tokens"] == 200
+    assert scores["codelamp"]["t"]["tokens"] == 200
 
 
 def test_difference_pairs_tasks() -> None:
@@ -80,5 +80,5 @@ def test_resumes_from_saved_results(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     rows = agent.run([task], [NO_TOOL], 1, "haiku", 1, output, lambda: done.append(None))
     assert rows == [saved]
     assert len(done) == 1
-    with pytest.raises(FinderError, match="another model"):
+    with pytest.raises(CodelampError, match="another model"):
         agent.run([task], [NO_TOOL], 1, "sonnet", 1, output, lambda: None)

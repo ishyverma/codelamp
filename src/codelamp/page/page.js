@@ -13,7 +13,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let asked = "";
 let running;
 let answer;
-let showing = "finder";
+let showing = "codelamp";
 
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -34,7 +34,7 @@ function sentence(list) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/* The buddy on the question box shows what finder is doing */
+/* The buddy on the question box shows what Codelamp is doing */
 
 let resting;
 function feel(mood, forMs) {
@@ -158,8 +158,8 @@ const WHY_LEFT_OUT = {
   file: "left out, two from the same file are already shown",
 };
 
-function finderCards({ picks, others, left_out }) {
-  const body = picks.map((piece, i) => card(piece, `finder-${i}`, sentence(piece.reasons)));
+function codelampCards({ picks, others, left_out }) {
+  const body = picks.map((piece, i) => card(piece, `codelamp-${i}`, sentence(piece.reasons)));
   if (!picks.length && !others.length) {
     body.push(make("p", {}, "Nothing in this project matched the question."));
   }
@@ -196,7 +196,7 @@ function grepCards({ problem, picks, keywords }, known) {
   return [
     make("p", { className: "about" }, about),
     ...picks.map((piece, i) =>
-      card(piece, `grep-${i}`, known.has(piece.path) ? "Also in finder’s answer" : "Not in finder’s answer"),
+      card(piece, `grep-${i}`, known.has(piece.path) ? "Also in Codelamp’s answer" : "Not in Codelamp’s answer"),
     ),
   ];
 }
@@ -217,9 +217,9 @@ function show(side) {
   for (const button of document.querySelectorAll(".switch button")) {
     button.setAttribute("aria-pressed", String(button.dataset.show === side));
   }
-  $("#finder").hidden = side !== "finder";
+  $("#codelamp").hidden = side !== "codelamp";
   $("#grep").hidden = side !== "grep";
-  copy.hidden = side !== "finder";
+  copy.hidden = side !== "codelamp";
 }
 
 async function ask({ fresh = false } = {}) {
@@ -238,19 +238,19 @@ async function ask({ fresh = false } = {}) {
     if (!response.ok) throw new Error(data.error);
     about(data);
     answer = data;
-    const { finder, grep } = data;
-    const known = paths([...finder.picks, ...finder.others]);
+    const { codelamp, grep } = data;
+    const known = paths([...codelamp.picks, ...codelamp.others]);
     const used = (side) => `${number.format(side.tokens)} tokens, `;
-    spend("finder", finder, max, `${used(finder)}${plural(known.size, "file")}`);
+    spend("codelamp", codelamp, max, `${used(codelamp)}${plural(known.size, "file")}`);
     spend("grep", grep, max, grep.problem || `${used(grep)}${plural(paths(grep.picks).size, "file")}`);
-    fill("finder", finderCards(finder), fresh);
+    fill("codelamp", codelampCards(codelamp), fresh);
     fill("grep", grepCards(grep, known), fresh);
     message.textContent = "";
     if (fresh) feel(known.size ? "found" : "lost", 1400);
     $("#results").hidden = false;
     document.body.classList.add("asked");
     if (fresh) scrollTo({ top: 0, behavior: "instant" });
-    show(fresh ? "finder" : showing);
+    show(fresh ? "codelamp" : showing);
     if (fresh && !calm.matches) {
       for (const bar of document.querySelectorAll(".bar")) {
         bar.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], {
@@ -264,7 +264,7 @@ async function ask({ fresh = false } = {}) {
     feel("lost", 2400);
     message.textContent =
       error instanceof TypeError
-        ? "finder is not running. Start it again in the terminal, then retry."
+        ? "Codelamp is not running. Start it again in the terminal, then retry."
         : error.message;
   } finally {
     clearTimeout(slow);
@@ -276,7 +276,7 @@ async function ask({ fresh = false } = {}) {
 }
 
 function about({ project, files }) {
-  document.title = `${project} - finder`;
+  document.title = `${project} - Codelamp`;
   $("#project").textContent = `${project}, ${plural(files, "file")}`;
 }
 
@@ -327,7 +327,7 @@ function label(text) {
   }, 120);
 }
 copy.addEventListener("click", () => {
-  navigator.clipboard.writeText(answer.finder.text).then(
+  navigator.clipboard.writeText(answer.codelamp.text).then(
     () => {
       label("Copied");
       feel("wink", 900);

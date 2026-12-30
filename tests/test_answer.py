@@ -8,8 +8,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from finder.answer import MIN_BUDGET, Answer, Candidate, pack, read_lines
-from finder.tokens import Counter, count_tokens
+from codelamp.answer import MIN_BUDGET, Answer, Candidate, pack, read_lines
+from codelamp.tokens import Counter, count_tokens
 
 _FILES = st.dictionaries(
     st.sampled_from([f"src/module_{n}.py" for n in range(12)]),

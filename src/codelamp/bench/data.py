@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from finder.engine import FinderError, cache_dir
+from codelamp.engine import CodelampError, cache_dir
 
 _REVISION = "c2855792b006af41c67202d33883fb9d46362853"
 _DATASET = (
@@ -62,8 +62,8 @@ def load_tasks(split: str = "all") -> list[BenchTask]:
     try:
         import pyarrow.parquet as parquet
     except ImportError as error:
-        raise FinderError(
-            "The benchmark needs extra packages. Install finder with its [bench] extra."
+        raise CodelampError(
+            "The benchmark needs extra packages. Install codelamp with its [bench] extra."
         ) from error
 
     dataset = _folder() / f"contextbench-{_REVISION[:12]}.parquet"
@@ -77,7 +77,7 @@ def load_tasks(split: str = "all") -> list[BenchTask]:
         if row["instance_id"] in wanted
     }
     if missing := wanted.keys() - records.keys():
-        raise FinderError(f"{len(missing)} benchmark tasks are missing from the dataset")
+        raise CodelampError(f"{len(missing)} benchmark tasks are missing from the dataset")
     return [_task(records[id_], which) for id_, which in wanted.items() if split in ("all", which)]
 
 
@@ -119,7 +119,7 @@ def _download(url: str, target: Path) -> None:
             shutil.copyfileobj(response, file)
     except OSError as error:
         partial.unlink(missing_ok=True)
-        raise FinderError(f"Could not download {url} ({error})") from error
+        raise CodelampError(f"Could not download {url} ({error})") from error
     partial.replace(target)
 
 
