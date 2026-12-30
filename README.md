@@ -93,7 +93,7 @@ The targets were set before the runs. Codelamp met one of four:
 | Files found no less often than with no tool | 0.8 points lower | No |
 | Better than semble on one of these, worse on none | Better on tokens and calls, worse on files found | No |
 
-The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. The runs used commit `fc5fd34`. It was called finder then. Each run is saved in [results](results/gate-2026-12-25.jsonl).
+The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. The runs used commit `679ba71`. It was called finder then. Each run is saved in [results](results/gate-2026-12-25.jsonl).
 
 ## Develop
 
