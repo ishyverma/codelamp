@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="96" alt="">
+<img src="https://raw.githubusercontent.com/ishyverma/codelamp/main/assets/icon.svg" width="96" alt="">
 
 # Codelamp
 
@@ -12,10 +12,10 @@ Indexing and ranking come from [semble](https://github.com/MinishLab/semble). Co
 
 You need [uv](https://docs.astral.sh/uv/). [ripgrep](https://github.com/BurntSushi/ripgrep) is optional, for the backup search and the grep comparison.
 
-    uv tool install git+https://github.com/ishyverma/codelamp
+    uv tool install codelamp
     codelamp setup ~/code/my-project
 
-`setup` checks that everything works by asking a real question, then connects Claude Code to Codelamp for that project. The first run downloads an 18 MB model.
+`setup` checks that everything works by asking a real question, then connects Claude Code to Codelamp for that project. The first run downloads an 18 MB model. Codelamp has been tested on macOS. Linux and Windows are not tested yet.
 
 | Command | What it does |
 | --- | --- |
@@ -36,7 +36,7 @@ From Python:
     answer = Codelamp("~/code/my-project").find("login fails after the token expires", 2000)
     print(answer.render())
 
-![The page after a question, with the picked code, the reason and the token use](assets/page.png)
+![The page after a question, with the picked code, the reason and the token use](https://raw.githubusercontent.com/ishyverma/codelamp/main/assets/page.png)
 
 ## What it guarantees
 
@@ -93,7 +93,7 @@ The targets were set before the runs. Codelamp met one of four:
 | Files found no less often than with no tool | 0.8 points lower | No |
 | Better than semble on one of these, worse on none | Better on tokens and calls, worse on files found | No |
 
-The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. The runs used commit `679ba71`. It was called finder then. Each run is saved in [results](results/gate-2026-12-25.jsonl).
+The savings in tokens and calls are clear for both tools. The differences in files found are small enough to be chance. The runs used commit `679ba71`. It was called finder then. Each run is saved in [results](https://github.com/ishyverma/codelamp/blob/main/results/gate-2026-12-25.jsonl).
 
 ## Develop
 
@@ -107,4 +107,4 @@ The last command fails if search quality drops by more than 2 points. All of the
 
 ## Licence
 
-[MIT](LICENSE). The page uses Instrument Sans and JetBrains Mono, both under the [SIL Open Font License](src/codelamp/page/fonts/OFL.txt).
+[MIT](https://github.com/ishyverma/codelamp/blob/main/LICENSE). The page uses Instrument Sans and JetBrains Mono, both under the [SIL Open Font License](https://github.com/ishyverma/codelamp/blob/main/src/codelamp/page/fonts/OFL.txt).
