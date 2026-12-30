@@ -15,7 +15,7 @@ from finder.bench.run import averages, run, score
 from finder.tokens import count_tokens
 
 
-def _task() -> BenchTask:
+def make_task() -> BenchTask:
     gold = {"a.py": frozenset(range(1, 11)), "b.py": frozenset(range(1, 11))}
     return BenchTask("t", "tune", "p", "python", "", "issue", gold, frozenset({"b.py"}))
 
@@ -24,7 +24,7 @@ def test_naming_a_file_is_not_showing_it() -> None:
     found = Found(1000, count_tokens)
     found.add("a.py", 1, 5, ["x"] * 20)
     found.name("b.py")
-    scores = score(_task(), found)
+    scores = score(make_task(), found)
     assert scores["files_named"] == 1
     assert scores["files_shown"] == 0.5
     assert scores["lines_shown"] == 0.25
@@ -75,7 +75,7 @@ def test_archives_cannot_write_outside_the_folder(tmp_path: Path, name: str) -> 
 
 def test_first_error_stops_the_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr("finder.bench.data.cache_dir", lambda: tmp_path)
-    missing = [replace(_task(), archive_url=f"https://github.com/a/{n}") for n in range(300)]
+    missing = [replace(make_task(), archive_url=f"https://github.com/a/{n}") for n in range(300)]
     done: list[None] = []
     started = time.monotonic()
     with pytest.raises(FileNotFoundError):

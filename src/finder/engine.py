@@ -10,13 +10,17 @@ from pathlib import Path
 
 import platformdirs
 from semble import SembleIndex
-from semble.cache import find_index_from_cache_folder, save_index_to_cache
+from semble.cache import (
+    find_index_from_cache_folder,
+    get_validated_cache,
+    save_index_to_cache,
+)
 from semble.index.dense import load_model
 from semble.index.file_walker import walk_files
 from semble.index.files import get_extensions
 from semble.types import Chunk, ContentType
 
-from finder.answer import MIN_BUDGET, Answer, Candidate, pack
+from finder.answer import DEFAULT_CODE_SHARE, MIN_BUDGET, Answer, Candidate, pack
 from finder.task import Task, is_identifier
 from finder.tokens import Counter, count_tokens
 
@@ -54,6 +58,11 @@ class Finder:
     @property
     def index(self) -> SembleIndex:
         return self._index
+
+    def refresh(self) -> None:
+        """Pick up files changed since the index was made."""
+        if get_validated_cache(str(self.root), None, [ContentType.CODE]) is None:
+            self._index = self._open()
 
     def _open(self) -> SembleIndex:
         if not next(walk_files(self.root, extensions=get_extensions([ContentType.CODE])), None):
@@ -113,14 +122,20 @@ class Finder:
         results = self._index.search(text, top_k=_REASON_DEPTH, alpha=alpha, rerank=False)
         return {result.chunk for result in results}
 
-    def find(self, task: str, max_tokens: int = 4000, count: Counter = count_tokens) -> Answer:
+    def find(
+        self,
+        task: str,
+        max_tokens: int = 4000,
+        count: Counter = count_tokens,
+        code_share: float = DEFAULT_CODE_SHARE,
+    ) -> Answer:
         """The code that matters for a task. Never counts for more than max_tokens."""
         if max_tokens < MIN_BUDGET:
             raise FinderError(f"max_tokens must be at least {MIN_BUDGET}, got {max_tokens}")
         if not task.strip():
             raise FinderError("The task is empty")
         files = self._index.stats.indexed_files
-        picks, others = pack(self.root, self.rank(task), max_tokens, count)
+        picks, others = pack(self.root, self.rank(task), max_tokens, count, code_share)
         answer = Answer(max_tokens, 0, tuple(picks), tuple(others), files)
         return replace(answer, tokens=count(answer.render()))
 

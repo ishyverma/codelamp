@@ -10,12 +10,12 @@ from typing import Any
 from finder.tokens import Counter, count_tokens
 
 MIN_BUDGET = 200
-_CODE_SHARE = 0.8  # the rest is kept for listing other likely files
+DEFAULT_CODE_SHARE = 0.8  # the rest is kept for listing other likely files
 _PIECES_PER_FILE = 2
 _MIN_LINES = 3  # a shorter cut-off piece is not worth its heading
-_MAX_SIGNATURES = 3
-_MAX_SIGNATURE_CHARS = 160
-_OTHERS_HEADING = "Other likely files, code not shown:\n"
+_MAX_SIGNATURES = 2
+_MAX_SIGNATURE_CHARS = 90
+_OTHERS_HEADING = "Other likely places, best first, code not shown:\n"
 _SIGNATURE = re.compile(
     r"^\s*(?:export |default |public |private |protected |static |async |pub(?:\([^)]*\))? "
     r"|abstract |final |inline )*(?:def|class|func|function|fn|struct|enum|trait|impl|interface"
@@ -53,11 +53,13 @@ class Other:
     """A likely file listed without its code."""
 
     path: str
+    start: int
+    end: int
     signatures: tuple[tuple[int, str], ...] = ()
 
     def render(self) -> str:
         names = " | ".join(text for _, text in self.signatures)
-        return f"{self.path}: {names}\n" if names else f"{self.path}\n"
+        return f"{self.path}:{self.start}-{self.end}" + (f"  {names}\n" if names else "\n")
 
 
 @dataclass(frozen=True)
@@ -106,6 +108,7 @@ def pack(
     candidates: Sequence[Candidate],
     max_tokens: int,
     count: Counter = count_tokens,
+    code_share: float = DEFAULT_CODE_SHARE,
 ) -> tuple[list[Pick], list[Other]]:
     """Choose what fits: code for the best pieces, then names of further files.
 
@@ -116,7 +119,7 @@ def pack(
     shown: dict[str, set[int]] = {}
     per_file: Tally[str] = Tally()
     picks: list[Pick] = []
-    room = int(max_tokens * _CODE_SHARE)
+    room = int(max_tokens * code_share)
 
     for item in candidates:
         if per_file[item.path] >= _PIECES_PER_FILE:
@@ -144,7 +147,7 @@ def pack(
         lines = files.setdefault(item.path, read_lines(root, item.path))
         if not lines:
             continue
-        other = Other(item.path, _signatures(lines, item))
+        other = Other(item.path, item.start, item.end, _signatures(lines, item))
         cost = count(other.render())
         if cost > room:
             break

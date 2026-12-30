@@ -4,7 +4,7 @@ Finds the code that matters for a task and returns it within a strict token limi
 
 Indexing and ranking come from [semble](https://github.com/MinishLab/semble). finder adds the token limit, a reason for every result, and a benchmark on real issues.
 
-Status: milestone 1 of the [PRD](https://claude.ai/artifact/Rdhn5NwamZEBGDiZDf3gwu). There is a command line and a Python library. The MCP server and web page come later.
+Status: milestone 2 of the [PRD](https://claude.ai/artifact/Rdhn5NwamZEBGDiZDf3gwu). There is a command line, a Python library and an MCP server. The web page comes later.
 
 ## Use it
 
@@ -19,6 +19,14 @@ From Python:
 
     answer = Finder("~/code/my-project").find("login fails after the token expires", 2000)
     print(answer.render())
+
+## Connect Claude Code
+
+From the project you want to search:
+
+    claude mcp add finder -- uv run --project /path/to/finder finder mcp .
+
+The server has one tool, `find_code`. Its answers are limited to 800 tokens unless the agent asks for more. In tuning runs, longer answers made Claude stop looking too early and miss files.
 
 ## The token limit
 
@@ -43,6 +51,12 @@ Results at 4,000 tokens, 25 December 2026:
 finder names more of the right files than semble but shows code from fewer of them. In a first test with Claude Code, the two performed the same.
 
 The tasks are split by project. Tune with `--split tune` and quote results from `--split report`. `--tiktoken` counts the way other published benchmarks do.
+
+### With Claude Code
+
+    uv run finder bench --agent --split report --runs 3 --output runs.jsonl
+
+This runs Claude Code with no search tool, with semble's own MCP server and with finder. It uses your own Claude plan, and three runs of the 50 reporting issues means 450 sessions. Claude can only read files. Give the same `--output` again to continue a stopped run.
 
 ## Develop
 
